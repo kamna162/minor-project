@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Logout - Library</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f6fa;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      background-image: url('https://files.codingninjas.in/article_images/custom-upload-1681454804.webp');
+      background-repeat: no-repeat;
+      background-size: 100%;
+    }
+    .logout-box {
+      background: #01355c;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      text-align: center;
+      width: 350px;
+      color: white;
+    }
+
+    h2 {
+      color: white;
+      margin-bottom: 15px;
+    }
+
+    p {
+      margin-bottom: 20px;
+      color: white;
+    }
+
+    button {
+      background: #e74c3c;
+      border: none;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    button:hover {
+      background: #c0392b;
+    }
+
+    .cancel-btn {
+      background: #3498db;
+      margin-left: 10px;
+    }
+
+    .cancel-btn:hover {
+      background: #2980b9;
+    }
+  </style>
+</head>
+<body>
+    
+  <div class="logout-box">
+    <h2>Logout Confirmation</h2>
+    <p>Are you sure you want to logout?</p>
+    <button id="logoutBtn">Yes, Logout</button>
+    <button class="cancel-btn" onclick="window.location.href='home.html'">Cancel</button>
+  </div>
+
+  <script>
+    document.getElementById("logoutBtn").addEventListener("click", function() {
+      // Clear stored session (if using localStorage for login state)
+      localStorage.removeItem("loggedInUser");
+
+      // Redirect to cover page
+      window.location.href = "cover.html";
+    });
+  </script>
+</body>
+</html>

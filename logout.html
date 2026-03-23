@@ -1,0 +1,312 @@
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Library Management System - Demo (Single File)</title>
+  <style>
+    /* Simple, clean styling for a demo page */
+    :root{--accent:#2b6cb0;--muted:#666}
+    body{font-family:Segoe UI, Roboto, Arial, sans-serif; margin:0; background:#f4f7fb; color:#222}
+    header{background:linear-gradient(90deg,#ffffff 0%, #eef5ff 100%); padding:16px 24px; box-shadow:0 2px 6px rgba(20,30,60,0.04)}
+    header h1{margin:0; font-size:20px}
+    .container{max-width:1000px; margin:24px auto; padding:20px}
+    nav{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px}
+    button.tab{background:white; border:1px solid #dce7ff; padding:8px 12px; border-radius:8px; cursor:pointer}
+    button.tab.active{background:var(--accent); color:white; border-color:transparent}
+    .card{background:white; padding:18px; border-radius:10px; box-shadow:0 6px 18px rgba(20,30,60,0.04)}
+    form .row{display:flex; gap:12px}
+    label{display:block; font-size:13px; margin-bottom:6px}
+    input[type=text], input[type=password], input[type=number], select{width:100%; padding:8px; border:1px solid #d9e6ff; border-radius:6px}
+    .grid{display:grid; grid-template-columns:repeat(2,1fr); gap:12px}
+    table{width:100%; border-collapse:collapse; margin-top:12px}
+    th,td{padding:8px 10px; border-bottom:1px solid #eef3ff; text-align:left}
+    th{background:#fbfcff; font-weight:600}
+    .muted{color:var(--muted); font-size:13px}
+    .small{font-size:13px}
+    .actions{display:flex; gap:8px}
+    .pill{padding:6px 8px; border-radius:999px; background:#eef; font-size:12px}
+    .danger{background:#ffecec; color:#a00}
+    .success{background:#e6f9ee; color:#087f5b}
+    .center{display:flex; gap:8px; align-items:center}
+    footer{margin-top:18px; font-size:13px; color:var(--muted)}
+    @media (max-width:700px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>Library Management System — Frontend Demo</h1>
+      <div class="muted">Single-file HTML demo. Data saved in browser (localStorage). Replace the JS `api` calls with real endpoints to connect to PHP/MySQL backend.</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav aria-label="Main navigation">
+      <button class="tab active" data-tab="dashboard">Dashboard</button>
+      <button class="tab" data-tab="add-book">Add Book</button>
+      <button class="tab" data-tab="members">Members</button>
+      <button class="tab" data-tab="issue">Issue Book</button>
+      <button class="tab" data-tab="return">Return Book</button>
+      <button class="tab" data-tab="reports">Reports</button>
+      <button class="tab" data-tab="login">Login</button>
+    </nav>
+
+    <section class="card" id="content">
+      <!-- content injected by JS -->
+    </section>
+
+    <footer class="muted">Tip: This demo uses localStorage so you can test without a server. To persist data on a server, modify the JS `api` functions to call your PHP endpoints and adapt payloads.</footer>
+  </main>
+
+  <script>
+    /******************************************************************
+     * Simple single-file demo frontend for Library Management System
+     * - Uses localStorage as a demo backend
+     * - Replace storage functions with fetch()/XHR calls to use a server
+     * - Provides: add book, register member, issue, return, reports
+     ******************************************************************/
+
+    // ---------- Utilities & demo "API" using localStorage ----------
+    const DB_KEY = 'lms_demo_v1';
+
+    function nowISO(){ return new Date().toISOString().split('T')[0]; }
+
+    function loadDB(){
+      const raw = localStorage.getItem(DB_KEY);
+      if(!raw){
+        const base = {books:[], members:[], issues:[], admin:{username:'admin',password:'admin'}};
+        localStorage.setItem(DB_KEY, JSON.stringify(base));
+        return base;
+      }
+      return JSON.parse(raw);
+    }
+
+    function saveDB(db){ localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+
+    // Simple ID generator
+    function nextId(prefix){
+      return prefix + '_' + Math.random().toString(36).slice(2,9);
+    }
+
+    // Demo API that either uses localStorage or can be adapted to use fetch
+    const api = {
+      getBooks(){ const db = loadDB(); return db.books; },
+      addBook(book){ const db = loadDB(); book.id = nextId('B'); book.available = true; db.books.push(book); saveDB(db); return book; },
+      updateBook(id, patch){ const db = loadDB(); const b = db.books.find(x=>x.id===id); if(!b) throw 'Not found'; Object.assign(b,patch); saveDB(db); return b; },
+      deleteBook(id){ const db = loadDB(); db.books = db.books.filter(x=>x.id!==id); saveDB(db); },
+      getMembers(){ return loadDB().members; },
+      addMember(m){ const db = loadDB(); m.id = nextId('M'); db.members.push(m); saveDB(db); return m; },
+      addIssue(issue){ const db = loadDB(); issue.id = nextId('I'); db.issues.push(issue); // mark book unavailable
+        const book = db.books.find(b=>b.id===issue.bookId); if(book) book.available=false; saveDB(db); return issue;
+      },
+      returnIssue(issueId, returnDate){ const db = loadDB(); const rec = db.issues.find(i=>i.id===issueId); if(!rec) throw 'Issue not found'; rec.returnDate = returnDate; rec.status = 'Returned'; const book = db.books.find(b=>b.id===rec.bookId); if(book) book.available=true; saveDB(db); return rec; },
+      getIssues(){ return loadDB().issues; },
+      validateAdmin(u,p){ const db = loadDB(); return db.admin.username===u && db.admin.password===p; }
+    };
+
+    // ---------- UI rendering ----------
+    const content = document.getElementById('content');
+
+    function renderDashboard(){
+      const books = api.getBooks();
+      const members = api.getMembers();
+      const issues = api.getIssues();
+      content.innerHTML = `
+        <h2>Dashboard</h2>
+        <div class="grid">
+          <div class="card small">
+            <h3>Books</h3>
+            <div class="pill">Total: ${books.length}</div>
+            <div class="muted">Available: ${books.filter(b=>b.available).length}</div>
+          </div>
+          <div class="card small">
+            <h3>Members</h3>
+            <div class="pill">Total: ${members.length}</div>
+          </div>
+          <div class="card small">
+            <h3>Issued</h3>
+            <div class="pill">Active Issues: ${issues.filter(i=>i.status!=='Returned').length}</div>
+          </div>
+        </div>
+
+        <h3 style="margin-top:16px">Recent Books</h3>
+        ${books.length?renderBooksTable(books.slice(-6).reverse()):'<div class="muted">No books yet.</div>'}
+      `;
+    }
+
+    function renderBooksTable(books){
+      return `
+        <table>
+          <thead><tr><th>Book ID</th><th>Title</th><th>Author</th><th>Availability</th></tr></thead>
+          <tbody>
+            ${books.map(b=>`<tr><td>${b.id}</td><td>${escapeHtml(b.title)}</td><td>${escapeHtml(b.author)}</td><td>${b.available?'<span class="success pill">Available</span>':'<span class="danger pill">Issued</span>'}</td></tr>`).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderAddBook(){
+      content.innerHTML = `
+        <h2>Add Book</h2>
+        <form id="addBookForm">
+          <div class="grid">
+            <div>
+              <label>Title</label>
+              <input type="text" name="title" required />
+            </div>
+            <div>
+              <label>Author</label>
+              <input type="text" name="author" required />
+            </div>
+            <div>
+              <label>Publisher</label>
+              <input type="text" name="publisher" />
+            </div>
+            <div>
+              <label>Category</label>
+              <input type="text" name="category" />
+            </div>
+          </div>
+          <div style="margin-top:12px">
+            <button type="submit" class="tab">Save Book</button>
+            <span class="muted" style="margin-left:12px">(Saved to browser storage in demo mode)</span>
+          </div>
+        </form>
+      `;
+
+      document.getElementById('addBookForm').addEventListener('submit', e=>{
+        e.preventDefault();
+        const f = e.target;
+        const book = {title:f.title.value.trim(), author:f.author.value.trim(), publisher:f.publisher.value.trim(), category:f.category.value.trim()};
+        api.addBook(book);
+        alert('Book added successfully (demo).');
+        f.reset();
+      });
+    }
+
+    function renderMembers(){
+      const members = api.getMembers();
+      content.innerHTML = `
+        <h2>Members</h2>
+        <form id="addMemberForm">
+          <div class="grid">
+            <div><label>Name</label><input name="name" required/></div>
+            <div><label>Email</label><input name="email" type="text"/></div>
+            <div><label>Phone</label><input name="phone"/></div>
+            <div><label>Address</label><input name="address"/></div>
+          </div>
+          <div style="margin-top:12px"><button class="tab">Register Member</button></div>
+        </form>
+        <h3 style="margin-top:16px">Registered Members</h3>
+        ${members.length?`<table><thead><tr><th>ID</th><th>Name</th><th>Contact</th></tr></thead><tbody>${members.map(m=>`<tr><td>${m.id}</td><td>${escapeHtml(m.name)}</td><td class="small">${escapeHtml(m.email||'')} ${escapeHtml(m.phone||'')}</td></tr>`).join('')}</tbody></table>`:'<div class="muted">No members yet.</div>'}
+      `;
+
+      document.getElementById('addMemberForm').addEventListener('submit', e=>{
+        e.preventDefault(); const fm=e.target; const m={name:fm.name.value.trim(), email:fm.email.value.trim(), phone:fm.phone.value.trim(), address:fm.address.value.trim()}; api.addMember(m); alert('Member registered (demo).'); fm.reset(); renderMembers();
+      });
+    }
+
+    function renderIssue(){
+      const books = api.getBooks().filter(b=>b.available);
+      const members = api.getMembers();
+      content.innerHTML = `
+        <h2>Issue Book</h2>
+        <form id="issueForm">
+          <div class="grid">
+            <div>
+              <label>Select Book</label>
+              <select name="bookId" required>
+                <option value="">-- Select --</option>
+                ${books.map(b=>`<option value="${b.id}">${escapeHtml(b.title)} — ${b.id}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label>Select Member</label>
+              <select name="memberId" required>
+                <option value="">-- Select --</option>
+                ${members.map(m=>`<option value="${m.id}">${escapeHtml(m.name)} — ${m.id}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label>Issue Date</label>
+              <input type="date" name="issueDate" value="${nowISO()}" required />
+            </div>
+            <div>
+              <label>Expected Return Date</label>
+              <input type="date" name="returnDate" />
+            </div>
+          </div>
+          <div style="margin-top:12px"><button class="tab">Issue Book</button></div>
+        </form>
+      `;
+
+      document.getElementById('issueForm').addEventListener('submit', e=>{
+        e.preventDefault(); const f=e.target; const rec={bookId:f.bookId.value, memberId:f.memberId.value, issueDate:f.issueDate.value, expectedReturnDate:f.returnDate.value, status:'Issued'}; api.addIssue(rec); alert('Book issued (demo).'); renderIssue();
+      });
+    }
+
+    function renderReturn(){
+      const issues = api.getIssues().filter(i=>i.status!=='Returned');
+      content.innerHTML = `
+        <h2>Return Book</h2>
+        ${issues.length?`<table><thead><tr><th>Issue ID</th><th>Book</th><th>Member</th><th>Issue Date</th><th>Action</th></tr></thead><tbody>${issues.map(i=>{ const b=api.getBooks().find(bb=>bb.id===i.bookId)||{}; const m=api.getMembers().find(mm=>mm.id===i.memberId)||{}; return `<tr><td>${i.id}</td><td>${escapeHtml(b.title||'')}</td><td>${escapeHtml(m.name||'')}</td><td>${i.issueDate}</td><td><div class="actions"><button class="tab" data-return="${i.id}">Mark Returned</button></div></td></tr>` }).join('')}</tbody></table>`:'<div class="muted">No active issues.</div>'}
+      `;
+
+      content.querySelectorAll('[data-return]').forEach(btn=>btn.addEventListener('click', e=>{
+        const id = e.target.getAttribute('data-return'); api.returnIssue(id, nowISO()); alert('Marked as returned (demo).'); renderReturn();
+      }));
+    }
+
+    function renderReports(){
+      const books = api.getBooks(); const members = api.getMembers(); const issues = api.getIssues();
+      content.innerHTML = `
+        <h2>Reports</h2>
+        <h3>Books</h3>
+        ${books.length?renderBooksTable(books):'<div class="muted">No books yet.</div>'}
+        <h3 style="margin-top:14px">Issues</h3>
+        ${issues.length?`<table><thead><tr><th>Issue ID</th><th>Book</th><th>Member</th><th>Issue</th><th>Return</th><th>Status</th></tr></thead><tbody>${issues.map(i=>{ const b=books.find(bb=>bb.id===i.bookId)||{}; const m=members.find(mm=>mm.id===i.memberId)||{}; return `<tr><td>${i.id}</td><td>${escapeHtml(b.title||'')}</td><td>${escapeHtml(m.name||'')}</td><td>${i.issueDate||''}</td><td>${i.returnDate||''}</td><td>${i.status||''}</td></tr>` }).join('')}</tbody></table>`:'<div class="muted">No issues yet.</div>'}
+      `;
+    }
+
+    function renderLogin(){
+      content.innerHTML = `
+        <h2>Admin Login</h2>
+        <form id="loginForm">
+          <div class="grid">
+            <div><label>Username</label><input name="username" required /></div>
+            <div><label>Password</label><input name="password" type="password" required /></div>
+          </div>
+          <div style="margin-top:12px"><button class="tab">Login</button></div>
+        </form>
+        <div class="muted" style="margin-top:10px">Demo credentials: <strong>admin / admin</strong></div>
+      `;
+
+      document.getElementById('loginForm').addEventListener('submit', e=>{
+        e.preventDefault(); const f=e.target; const ok = api.validateAdmin(f.username.value.trim(), f.password.value.trim()); if(ok){ alert('Login successful (demo).'); } else { alert('Invalid credentials'); }
+      });
+    }
+
+    // ---------- Navigation wiring ----------
+    const tabs = document.querySelectorAll('button.tab');
+    function setActive(tabName){ tabs.forEach(t=>t.classList.toggle('active', t.getAttribute('data-tab')===tabName)); }
+    function route(tabName){ setActive(tabName); switch(tabName){
+      case 'add-book': renderAddBook(); break;
+      case 'members': renderMembers(); break;
+      case 'issue': renderIssue(); break;
+      case 'return': renderReturn(); break;
+      case 'reports': renderReports(); break;
+      case 'login': renderLogin(); break;
+      default: renderDashboard();
+    } }
+
+    tabs.forEach(t=>t.addEventListener('click', ()=> route(t.getAttribute('data-tab'))));
+
+    // initial render
+    route('dashboard');
+
+    // ---------- small helpers ----------
+    function escapeHtml(s){ if(!s) return ''; return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+  </script>
+</body>
+</html>

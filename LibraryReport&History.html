@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Report & History - Library</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f6fa;
+      margin: 0;
+      padding: 0;
+      /* background-color: #154370; */
+      background-image: url('https://images.unsplash.com/photo-1524995997946-a1c2e315a42f');
+    }
+    header {
+      background: #002b5c;
+      color: #fff;
+      text-align: center;
+      padding: 15px;
+      font-size: 20px;
+    }
+
+    .container {
+      width: 90%;
+      margin: 20px auto;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      background-color: white;
+    }
+
+    h2 {
+      color: #2c3e50;
+      margin-bottom: 10px;
+    }
+
+    .search-box {
+      margin-bottom: 15px;
+    }
+
+    .search-box input {
+      width: 50%;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      outline: none;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    table th, table td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: center;
+    }
+
+    table th {
+      background: #002b5c;
+      color: white;
+    }
+
+    .issued { background: #f39c12; color: white; padding: 4px 8px; border-radius: 5px; }
+    .returned { background: #27ae60; color: white; padding: 4px 8px; border-radius: 5px; }
+  </style>
+</head>
+<body>
+  <header> Library Reports & History</header>
+
+  <div class="container">
+    <h2>Book Issue/Return History</h2>
+
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Search by Student Name, College ID or Book Title...">
+    </div>
+
+    <table id="historyTable">
+      <thead>
+        <tr>
+          <th>Student Name</th>
+          <th>College ID</th>
+          <th>Book Title</th>
+          <th>Issue Date</th>
+          <th>Return Date</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Example data -->
+        <tr>
+          <td>Shreya Yadav</td>
+          <td>123114</td>
+          <td>Data Structures</td>
+          <td>2025-10-01</td>
+          <td>-</td>
+          <td><span class="issued">Issued</span></td>
+        </tr>
+        <tr>
+          <td>Rahul </td>
+          <td>123456</td>
+          <td>Operating Systems</td>
+          <td>2025-09-20</td>
+          <td>2025-09-30</td>
+          <td><span class="returned">Returned</span></td>
+        </tr>
+         <tr>
+          <td>Anup</td>
+          <td>12156</td>
+          <td>java</td>
+          <td>2025-10-01</td>
+          <td>-</td>
+          <td><span class="issued">Issued</span></td>
+        </tr>
+         <tr>
+          <td>Shivam</td>
+          <td>12365</td>
+          <td>Maths</td>
+          <td>2025-10-01</td>
+          <td>-</td>
+          <td><span class="issued">Issued</span></td>
+        </tr>
+         <tr>
+          <td>Kartik </td>
+          <td>123475</td>
+          <td>Maths</td>
+          <td>2025-10-01</td>
+          <td>-</td>
+          <td><span class="issued">Issued</span></td>
+        </tr>
+         <tr>
+          <td>Siddhant Yadav</td>
+          <td>12786</td>
+          <td>Data Structures</td>
+          <td>2025-10-01</td>
+          <td>-</td>
+          <td><span class="issued">Issued</span></td>
+        </tr>
+         <tr>
+          <td>kamna</td>
+          <td>12432</td>
+          <td>c++</td>
+          <td>2025-10-01</td>
+          <td>-</td>
+          <td><span class="issued">Issued</span></td>
+        </tr>
+         <tr>
+          <td>rishu Yadav</td>
+          <td>11230</td>
+          <td>java</td>
+          <td>2025-10-01</td>
+           <td>2025-10-25</td>
+          <!-- <td>-</td> -->
+           <td><span class="returned">Returned</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    const searchInput = document.getElementById("searchInput");
+    const historyTable = document.getElementById("historyTable").getElementsByTagName("tbody")[0];
+
+    searchInput.addEventListener("keyup", function() {
+      const filter = searchInput.value.toLowerCase();
+      const rows = historyTable.getElementsByTagName("tr");
+
+      for (let i = 0; i < rows.length; i++) {
+        let rowText = rows[i].textContent.toLowerCase();
+        rows[i].style.display = rowText.includes(filter) ? "" : "none";
+      }
+    });
+  </script>
+</body>
+</html>
